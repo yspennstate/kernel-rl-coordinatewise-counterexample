@@ -1,0 +1,472 @@
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,booktabs,array,longtable}
+\usepackage{graphicx,microtype,caption,float,xurl}
+\usepackage[section]{placeins}
+\captionsetup{font=small,labelfont=bf}
+\setlength{\emergencystretch}{2em}
+\setlength{\textfloatsep}{15pt plus 3pt minus 3pt}
+\setlength{\floatsep}{12pt plus 2pt minus 2pt}
+\setcounter{topnumber}{2}
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\textfraction}{0.08}
+\newcommand{\Hm}{\mathcal H_{k_m}}
+
+\usepackage[colorlinks=true,urlcolor=blue,citecolor=blue,linkcolor=blue]{hyperref}
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{remark}[theorem]{Remark}
+\newcommand{\Hk}{\mathcal H_k}
+\newcommand{\Sset}{\mathcal S}
+\newcommand{\Aset}{\mathcal A}
+\newcommand{\Zset}{\mathcal Z}
+\newcommand{\ind}{\mathbf 1}
+\newcommand{\E}{\mathbb E}
+\newcommand{\R}{\mathbb R}
+\title{Linear minimax regret under coordinatewise RKHS transition bounds\thanks{All logarithms are natural unless a base is displayed.}}
+\author{Yitzchak Shmalo\thanks{Hebrew University of Jerusalem.}}
+\date{December 1, 2026}
+\hypersetup{pdftitle={Linear minimax regret under coordinatewise RKHS transition bounds},pdfauthor={Yitzchak Shmalo},pdfsubject={Kernel reinforcement learning: a countable coordinatewise counterexample}}
+\begin{document}
+\maketitle
+\begin{abstract}
+A uniform reproducing kernel Hilbert space (RKHS) norm bound on each next-state probability mass function does not, by itself, guarantee sublinear regret. We give a fixed countable-state, two-action family with known rewards, a strictly positive definite kernel with diagonal at most $3/4$, and transition-coordinate norms at most $2$. Its maximum information gain is $O(\log^2 T)$, yet its minimax expected regret on fresh initial contexts is exactly $(H-1)T/2$. More generally, a prescribed context schedule has minimax expected regret $(H-1)D_T/2$, where $D_T$ is its number of distinct contexts. A fixed bounded continuation function, itself in the RKHS, has a Bellman expectation outside the RKHS. Finite restrictions exclude uniform information-gain-only guarantees even on finite domains. The infinite example is not compact in kernel distance and uses counting measure of infinite mass; it does not settle compact Sobolev or finite-reference-measure versions of the problem.
+\end{abstract}
+
+\section{Introduction}
+We consider ordinary trajectory feedback, without a generative oracle. Rewards are known and deterministic. The kernel and all structural details of our family are public; only one bit per context is unknown. Thus the lower bound permits a learner to know the family and the initial-state schedule.
+
+Vakili's open problem \cite{vakili2024}, Assumption 1 and Section 4, asks for regret guarantees under
+\begin{equation}\label{eq:assumption}
+ P_h(s'\mid\cdot)\in\Hk,\qquad
+ \|P_h(s'\mid\cdot)\|_{\Hk}\le u\quad\text{for every }h,s'.
+\end{equation}
+Its Section 5 summarizes a covering-based bound of the form
+$\widetilde O(\beta_T H^2\sqrt{T\gamma_T})$, where $\beta_T$ contains the complexity of possible value functions. Here $T$ always counts episodes. Our result concerns the literal probability-mass interpretation of \eqref{eq:assumption} on a countable state space, with no additional compactness or finite reference measure assumption. It is a negative result for that generality, not a classification of every kernel.
+The published problem allows arbitrary initial states and known deterministic rewards. Its discussion of compactness and continuity gives sufficient conditions for existence of an optimal policy, rather than imposing these as part of Assumption~1. An optimal measurable policy exists explicitly in our family. The countable space can also be given its discrete topology, making the kernel continuous; compactness is the additional property that fails. A probability measure used for a spectral decomposition of the kernel is distinct from the reference measure defining transition densities.
+
+The information-gain approach to kernel bandits originates in work such as Srinivas et al.\ \cite{srinivas2010}. Positive results in kernel reinforcement learning (RL) use additional structure. Chowdhury and Gopalan \cite{chowdhury2019} prove regret bounds for Euclidean mean dynamics with future-value regularity (Section~2 and Assumption~A1). Yang and Wang \cite{yang2020} prove regret bounds under product kernel-space structure, whole-model norm control, and a comparison for state-function norms (Assumptions~1 and~3, Theorem~9). Domingues et al.\ \cite{domingues2021} prove regret bounds for smoothing kernels and Wasserstein Lipschitz transitions (Assumptions~1--2). Each of these hypotheses constrains more than the separate probability-mass columns, and the example below does not contradict any of these results.
+
+
+There are relevant prior results. For their partitionable Mat\'ern model with smoothness $\nu$ in joint dimension $d$, at confidence level $1-\delta$, Vakili and Olkhovskaya \cite{vo2023} report in Theorem 2, Eq.~(21),
+\[
+ O\!\left(H^2T^{(\nu+d)/(2\nu+d)}\log T
+                 \sqrt{\log(H/\delta)}\right).
+\]
+Maran et al.\ \cite{maran2024}, Appendix F, question its local covering argument: regression targets use values at next states outside the current cell. Their Theorem 4, under their mildly smooth and normalization assumptions, gives
+\[
+ \widetilde O\!\left(
+ H d_{\nu_*} T^{(\nu+2d)/(2\nu+2d)}
+       +H^{(2\nu+2d)/\nu}\right),
+ \qquad d_{\nu_*}=\binom{\nu_*+d}{\nu_*},\quad
+ \nu_*=\lceil\nu-1\rceil.
+\]
+Their normalization bounds total value by one. To convert this displayed bound to per-step rewards in $[0,1]$, multiply it by $H$, as stated after their Assumption 1; smoothness constants remain subject to their assumptions.
+
+The October 2026 version of the preprint of Hu and Simchi-Levi \cite{hu2026}, Theorems 7.1--7.2, reports matching, fixed-parameter episode exponents for a Sobolev density model on cubes:
+\begin{equation}\label{eq:sobolev}
+ \widetilde\Theta(T^{\max\{e_A,e_B\}}),\qquad
+ e_A=\frac{\nu+d_A}{2\nu+d_A},\qquad
+ e_B=\frac{\nu+d_A+3d_S/2}{2\nu+d_A+2d_S}.
+\end{equation}
+That model has a finite reference measure and unknown RKHS rewards; its matching lower bound assumes $B_r>0$ and $B_p>\|\ind_{\Zset}\|_{\Hk}$. Its exponent claim concerns that model, and is not automatically a matching lower bound for the known-reward subclass. It addresses a substantive special case. Bayrooti et al.\ \cite{bayrooti2025} report $\widetilde O(\sqrt{KH\Gamma(KH)})$ for their joint Gaussian-process dynamics model ($K$ episodes), a different probabilistic assumption.
+
+The assumptions above control the transition operator as a whole, or the regularity of the values it produces; a bound on each probability-mass column separately does neither, because a Bellman backup sums over infinitely many columns. That coordinatewise bounds need not control such a sum is elementary. The construction turns it into a regret lower bound: the private feature of context $x_i$ has weight $w_i=2^{-i}$, and its two actions lead uniformly to disjoint blocks of $M_i\approx 2^{i/2}$ states, so the $1/M_i$ spreading offsets the private norm $\sqrt{2/w_i}$; every transition column then has norm at most $2$ and the information gain stays $O(\log^2T)$, while each fresh context hides one bit that earlier episodes say nothing about. Theorem~\ref{thm:main} states the result: the exact minimax expected regret $(H-1)D_T/2$ over a schedule with $D_T$ distinct contexts, the information-gain bound, and a bounded continuation function in the RKHS whose Bellman expectation leaves it. Corollary~\ref{cor:finite} gives finite restrictions with the same regret, Corollary~\ref{cor:worstcase} the worst-case order over the class, and Section~\ref{sec:limits} explains why compactness or a finite reference measure changes the picture. Section~\ref{sec:figures} reports exact computations on finite restrictions. The average-reward work of Vakili and Olkhovskaya \cite{vo2024} addresses a different criterion. A submission to the International Conference on Learning Representations (ICLR) 2026 \cite{closure2026} discusses restricted Bellman embeddings and projected state-RKHS proxies. The finite-measure lemma in Section~\ref{sec:limits} is elementary and marks the boundary of the construction.
+
+\section{Notation and the family}
+All countable spaces carry their full power-set sigma fields. Actions are $\Aset=\{0,1\}$, the state space is $\Sset$, and $\Zset=\Sset\times\Aset$. When discussing the RKHS membership of a state function $V$, we mean its action-independent lift $\widetilde V(s,a)=V(s)$ to $\Zset$; the transition expectation $PV$ uses $V$ on $\Sset$.
+Table~\ref{tab:notation} at the end of the paper lists the symbols.
+
+
+Take
+\[
+ \Sset=\{x_i:i\ge1\}\ \dot\cup\ \{G,B\}
+           \ \dot\cup\ \bigcup_{i\ge1}(Y_i^+\dot\cup Y_i^-).
+\]
+Here $Y_i^+$ and $Y_i^-$ are disjoint blocks of $M_i=2^{\lceil(i+1)/2\rceil}$ states each. Declare $G$ and all $Y_i^+$ good, $B$ and all $Y_i^-$ bad; contexts are neither. Enumerate non-context states as $y_1=G,y_2=B$, followed by the blocks in increasing $i$, good block before bad block, in a fixed internal order. This enumeration depends on no unknown bit.
+
+Let $C(z)\in\{C,+,-\}$ be the class of the state in $z=(s,a)$. Set
+\[
+ \lambda_{(x_i,a)}=w_i=2^{-i},\qquad
+ \lambda_{(y_j,a)}=2^{-j}.
+\]
+The kernel is
+\begin{equation}\label{eq:kernel}
+ k(z,z')=\tfrac12\ind\{C(z)=C(z')\}
+                 +\tfrac12\lambda_z\ind\{z=z'\}.
+\end{equation}
+Its features are a class coordinate of size $1/\sqrt2$ and a private coordinate $e_z$ of size $\sqrt{\lambda_z/2}$. In particular, the class functions $c,g_+,g_-$ have RKHS norm at most $\sqrt2$. A private indicator $\ind_{\{z_0\}}$ has norm at most $\sqrt{2/\lambda_{z_0}}$. These are valid representations in a Hilbert feature space, so their norms upper-bound the RKHS norms, without any assumption of feature independence.
+In fact these norms are exact on the full countable domain. To verify this without assuming feature independence, suppose an ambient feature vector represents zero. If its class coordinate is $b_q$ and its private coordinate at $z$ is $v_z$, then $v_z=-b_q/\sqrt{\lambda_z}$ on class $q$. Each class contains infinitely many points with weights tending to zero. Square summability forces $b_q=0$ for each class and then $v_z=0$ for every $z$. The feature span is therefore dense in the ambient Hilbert space and representation is injective. Consequently
+\[
+ \|c\|^2=\|g_+\|^2=\|g_-\|^2=2,\qquad
+ \|c+g_-\|^2=4,\qquad
+ \|\ind_{\{z\}}\|^2=2/\lambda_z.
+\]
+Finite restrictions may have smaller minimum interpolation norms; we do not assume injectivity for them.
+
+
+Fix $\theta=(\theta_i)_{i\ge1}\in\{0,1\}^{\mathbb N}$. At stage one, from $x_i$, action $\theta_i$ draws uniformly from $Y_i^+$, and action $1-\theta_i$ draws uniformly from $Y_i^-$. From every non-context state, stage one moves to $G$ if the state is good and to $B$ if it is bad. At every stage $h\ge2$, a good state moves to $G$, and every other state moves to $B$. These prescriptions define $P_h$ even at unreachable states and at $h=H$; the final transition is irrelevant to value. Set
+\begin{equation}\label{eq:rewards}
+ r_1\equiv0,\qquad r_h(s,a)=\ind\{s\text{ is good}\}\quad(2\le h\le H).
+\end{equation}
+No unknown parameter occurs in the rewards or the kernel.
+
+\section{Main result}
+\begin{theorem}\label{thm:main}
+For every integer $H\ge2$, the preceding single kernel and family satisfy all the following statements.
+\begin{enumerate}
+\item The kernel is strictly positive definite on every finite collection of distinct state-action pairs and $\sup_z k(z,z)\le3/4$. All transition-coordinate norms are at most $2$, and all reward norms are at most $\sqrt2$.
+\item For every integer $n\ge1$ and every integer $N\ge0$,
+\begin{equation}\label{eq:ig}
+ \gamma_n(k)\le\frac{4N+3}{2}\log(1+n)+\frac{n}{2^{N+3}}.
+\end{equation}
+In particular,
+\begin{equation}\label{eq:igfinal}
+ \gamma_n(k)\le
+ \frac{4\lceil\log_2 n\rceil+3}{2}\log(1+n)+\frac18.
+\end{equation}
+\item For every fixed deterministic schedule $s_{1,t}=x_{i_t}$, with $D_T=|\{i_1,\ldots,i_T\}|$,
+\begin{equation}\label{eq:minimax}
+ \inf_{\mathsf A}\ \sup_{\theta}\ \E_{\theta,\mathsf A}R_T
+                 =\frac{H-1}{2}D_T.
+\end{equation}
+The infimum permits all learners using the observed trajectory history.
+\item On the schedule $s_{1,t}=x_t$, for every fixed indefinitely run learner there exists a single fixed $\theta$ such that
+\begin{equation}\label{eq:single}
+ \E_{\theta,\mathsf A}R_T\ge\frac{H-1}{2}T
+                       \quad\text{for every }T\ge1.
+\end{equation}
+\item The fixed function $V=\ind\{\text{good}\}$ belongs to $\Hk$ with norm at most $\sqrt2$, whereas $P_1V\notin\Hk$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}[Proof of the kernel and transition assertions]
+For distinct $z_1,\ldots,z_m$ and nonzero $a\in\R^m$,
+\[
+ a^\top K_ma=\tfrac12\sum_{q\in\{C,+,-\}}
+       \left(\sum_{j:C(z_j)=q}a_j\right)^2
+                +\tfrac12\sum_j\lambda_{z_j}a_j^2>0.
+\]
+All private weights are positive and at most $1/2$, so the diagonal is at most $3/4$.
+
+For a block destination $y\in Y_i^+$, its stage-one probability mass function is $M_i^{-1}\ind_{\{(x_i,\theta_i)\}}$. For $y\in Y_i^-$ it is $M_i^{-1}\ind_{\{(x_i,1-\theta_i)\}}$. In either case it has a representation with squared norm
+\begin{equation}\label{eq:columnnorm}
+ \frac{2}{M_i^2w_i}=2^{i+1-2\lceil(i+1)/2\rceil}\le1.
+\end{equation}
+At stage one, the columns for $G,B$ are $g_+,g_-$; columns for contexts are zero. At stages $h\ge2$, the only nonzero columns are $g_+$ for $G$ and $c+g_-$ for $B$. Their feature representation squared norms are respectively $2$ and $4$. This checks every column at every stage. Every row is a probability distribution: it is either uniform on exactly $M_i$ states or a point mass. Finally, \eqref{eq:rewards} has the representation $g_+$ or zero, proving the reward bound.
+\end{proof}
+
+\begin{proof}[Proof of the information-gain bound]
+For an arbitrary design $z_1,\ldots,z_n$, repeated points allowed, retain the three class features, the private features of $(x_i,a)$ with $i\le N$, and those of $(y_j,a)$ with $j\le N$. Write the Gram matrix as $A+B$, for retained and omitted features. Both matrices are positive semidefinite,
+\[
+ \operatorname{rank}A\le4N+3,\qquad
+ \operatorname{tr}A\le n,\qquad
+ \operatorname{tr}B\le n\,2^{-(N+2)}.
+\]
+The last inequality follows because each omitted feature at an input point has squared length at most $2^{-(N+2)}$. Private features shared by repeated inputs need not give a diagonal sample Gram matrix; only the trace bound is used.
+
+For positive semidefinite $A,B$,
+\begin{align*}
+ \log\det(I+A+B)-\log\det(I+A)
+ &=\log\det\bigl(I+(I+A)^{-1/2}B(I+A)^{-1/2}\bigr)\\
+ &\le\operatorname{tr}((I+A)^{-1}B)
+ \le\operatorname{tr}B.
+\end{align*}
+There are at most $4N+3$ nonzero eigenvalues of $A$, each at most $n$. Hence
+$\log\det(I+A)\le(4N+3)\log(1+n)$. Divide by two and take the supremum over all designs to obtain \eqref{eq:ig}. With $N=\lceil\log_2 n\rceil$, $n/2^{N+3}\le1/8$, including $n=1,N=0$.
+\end{proof}
+
+\begin{proof}[Proof of the exact minimax formula]
+A correct first action at $x_i$ yields reward $1$ at each of stages $2,\ldots,H$, regardless of later actions. An incorrect first action yields zero throughout. Thus the first-action value gap is $H-1$.
+
+For the lower bound, place independent fair bits on all $\theta_i$. Before the first occurrence of context $i$, every observation depends only on already visited bits and on independent transition and learner randomization. Its conditional distribution is independent of $\theta_i$. The learner's first action is therefore correct with probability $1/2$. Each first occurrence contributes expected regret $(H-1)/2$, and all other contributions are nonnegative. Averaging implies that the supremum over fixed $\theta$ is at least $(H-1)D_T/2$. This reasoning applies as well to randomized policies whose value averages over their action distribution.
+
+For the upper bound, at the first occurrence of a context, choose each action with probability $1/2$. Observing whether the next state lies in its good or bad block reveals $\theta_i$ exactly, because the learner knows its own action. Store that bit and take its correct action on every later occurrence. For every fixed $\theta$, expected regret is exactly $(H-1)/2$ per distinct context and zero on repetitions. This proves \eqref{eq:minimax}. In this family, for prescribed schedules, uniform expected no-regret learning is therefore possible exactly when $D_T=o(T)$.
+\end{proof}
+
+\begin{proof}[Proof of a single fixed adverse model]
+The product-prior proof alone would not justify a single model for all $T$. To obtain one, fix an indefinitely run learner. Recursively suppose $\theta_1,\ldots,\theta_{i-1}$ have been chosen. Under the fresh-context schedule, the unconditional probability $p_i$ of choosing action $1$ at episode $i$ depends only on these previous bits; no trajectory has queried a future context. Fix $\theta_i=0$ if $p_i\ge1/2$, and fix $\theta_i=1$ otherwise. The unconditional probability of error at episode $i$ is then $\max\{p_i,1-p_i\}\ge1/2$.
+
+This defines an infinite deterministic sequence in advance as a mathematical function of the learner's law, not of its realized random seed or outcomes. No chosen future bit changes the earlier marginal distributions. Summing proves \eqref{eq:single}. When the learner is a separate horizon-dependent algorithm for each budget, \eqref{eq:minimax} remains valid at each budget; the single-model assertion applies to a fixed learner, as stated.
+\end{proof}
+
+\begin{proof}[Proof of failure of even fixed-value RKHS closure]
+The action-independent lift of $V$ is $g_+\in\Hk$. Put $f=P_1V$. At every context,
+\[
+ f(x_i,\theta_i)=1,\qquad f(x_i,1-\theta_i)=0,
+ \qquad d_k((x_i,0),(x_i,1))^2=w_i.
+\]
+For any RKHS function, the reproducing property gives
+$|f(z)-f(z')|\le\|f\|_{\Hk}d_k(z,z')$.
+If this $f$ were in $\Hk$, it would satisfy $1\le\|f\|_{\Hk}2^{-i/2}$ for every $i$, a contradiction. In fact, the mutually orthogonal normalized feature differences at the context pairs imply the stronger finite-prefix lower bound
+\begin{equation}\label{eq:backuplower}
+ \|f\|_{\Hk}^2\ge\sum_{i=1}^m w_i^{-1}=2^{m+1}-2
+\end{equation}
+for any function agreeing with these contrasts on its first $m$ contexts. To see this, the feature difference at pair $i$ is
+$\sqrt{w_i/2}(e_{i,0}-e_{i,1})$ of squared length $w_i$. A representing vector must have projection of squared norm at least $1/w_i$ along its normalized direction; sum these orthogonal projections. This works equally for RKHSs restricted to a finite domain.
+\end{proof}
+
+\begin{corollary}\label{cor:finite}
+For each $T\ge1$ there is a finite-state instance family with two actions, diagonal at most $3/4$, transition-coordinate norms at most $2$, and reward norms at most $\sqrt2$, whose minimax expected regret over $T$ episodes is $(H-1)T/2$ and whose $\gamma_T$ satisfies \eqref{eq:igfinal}.
+\end{corollary}
+\begin{proof}
+Restrict the construction to the first $T$ contexts, their good and bad blocks, and $G,B$. All transition rows remain inside the restricted state space. Restriction of a feature representation cannot increase its RKHS norm. The same information-gain proof applies to this restricted kernel. Use the initial states $x_1,\ldots,x_T$ and the preceding minimax argument. The number of states is
+\[
+ T+2+2\sum_{i=1}^T M_i,
+\]
+which is finite and may grow rapidly with $T$.
+\end{proof}
+
+This corollary rules out any guarantee, uniform over the coordinatewise class, that would infer $o(T)$ regret solely from fixed $H,u$ and the information-gain bound \eqref{eq:igfinal}. It does not rule out bounds that depend on further features of the kernel, on state count, on a reference measure, or on the transition operator. It does not claim linear asymptotic regret on each fixed finite instance. Every finite discrete restriction is compact, and its kernel is continuous. Thus imposing these properties separately at each budget does not remove the uniform obstruction; additional dependence on state count, a fixed normalized reference measure, geometric constants, or a transition-operator norm remains outside the corollary.
+
+\begin{corollary}\label{cor:worstcase}
+Over the literal class allowing countable states and finite actions, the worst-case minimax regret order is $\Theta((H-1)T)$ for $H\ge2$, even when the lower bound is restricted to the kernel in \eqref{eq:kernel}. For $H=1$ with known rewards, minimax regret is zero.
+\end{corollary}
+\begin{proof}
+Theorem~\ref{thm:main} provides the lower bound with constant $1/2$. For the universal upper bound, choose an immediate-reward maximizing action at the initial state. Its value is at least $\max_a r_1(s,a)$ because all later rewards are nonnegative. Optimal value is at most that maximum plus $H-1$. Thus regret is at most $(H-1)T$, irrespective of later actions or transitions. At $H=1$ the same policy is optimal. The construction itself also has zero regret at $H=1$.
+\end{proof}
+
+\section{Exact computational figures}\label{sec:figures}
+All plotted construction data are evaluated from the kernel or the finite Markov decision processes (MDPs); no sampled returns are used. Numerical spectra are evaluations of exact rational Gram matrices. Numerical evidence supplements the proofs above.
+
+\subsection{Exact maximum information gain}
+Figure~\ref{fig:kernel} plots the global maximum $\gamma_n$, including repeated designs, for $1\le n\le32$. It is not a maximum over a sampled input pool. Here is the finite reduction that makes the computation exact.
+
+In a fixed class, order the private diagonal weights $\delta_\ell=\lambda_{z_\ell}/2$ decreasingly, and let $b_\ell$ be the positive integer observation multiplicities. The determinant lemma gives
+\begin{equation}\label{eq:exactdet}
+ \mathcal D_q(b)=\prod_\ell(1+b_\ell\delta_\ell)
+ \left(1+\frac12\sum_\ell\frac{b_\ell}{1+b_\ell\delta_\ell}\right).
+\end{equation}
+The determinant over the three classes is their product. Unused larger weights can replace used smaller ones and only increase the determinant, by positive semidefinite monotonicity. Moreover multiplicities can be arranged decreasingly against decreasing weights: after fixing all other entries, exchanging $b_i\ge b_j$ to pair with $\delta_i\ge\delta_j$ changes the determinant by a nonnegative multiple of
+$(b_i-b_j)(\delta_i-\delta_j)$. Explicitly the remaining positive factor is
+\[
+ \prod_{\ell\ne i,j}(1+b_\ell\delta_\ell)
+ \left(1+\frac12\sum_{\ell\ne i,j}
+                 \frac{b_\ell}{1+b_\ell\delta_\ell}\right).
+\]
+Indeed, the two-coordinate cross term
+$[b_i(1+b_j\delta_j)+b_j(1+b_i\delta_i)]/2$
+is invariant under the exchange. It therefore suffices to enumerate integer partitions of each class budget and all allocations of $n$ observations among classes. At most the first $n$ weights of each class are needed. Comparing rational values of \eqref{eq:exactdet} yields the exact maximum determinant; taking its logarithm yields $\gamma_n$. For example,
+\[
+ \exp(2\gamma_{32})=\frac{47433705}{8192},\qquad
+ \gamma_{32}\simeq4.331965131320332.
+\]
+An attaining design uses context multiplicities $(4,4,2,2,1)$, good-class multiplicities $(4,4,2,1)$, and bad-class multiplicities $(4,4)$, against their respective decreasing weights. Its $32\times32$ Gram matrix has $11$ positive and $21$ zero eigenvalues due to repeated inputs. Exact class characteristic polynomials and numerically evaluated eigenvalues are stored with the data. Strict definiteness for distinct inputs is unaffected by these repetitions.
+
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=\textwidth]{fig1_kernel_eigenvalues_and_info_gain.pdf}
+\caption{A small kernel information gain coexists with bounded individual transition coordinates. (a) Spectrum of an exact maximizing design at $n=32$; positive eigenvalues are numerically evaluated from its exact rational Gram matrix. (b) Exact global maxima $\gamma_n$ from rational partition enumeration, compared with \eqref{eq:igfinal}. (c) Exact full-domain norms of every transition-coordinate type; the block value depends on parity of $i$. The dashed line is $u=2$. Regularization is one.}\label{fig:kernel}
+\end{figure}
+
+\subsection{Minimax regret and feedback}
+Figure~\ref{fig:regret} separates the exact minimax identities from reference growth rates. The fresh schedule has $D_T=T$, the schedule $i_t=\lceil\sqrt t\rceil$ has $D_T=\lceil\sqrt T\rceil$, and cycling over eight contexts gives $D_T=\min\{T,8\}$. Each plotted regret equals $(H-1)D_T/2$ exactly. The reference functions $\sqrt T$ and $\sqrt T\log(1+T)$ are explicitly chosen growth comparisons in units of $H-1$, with coefficient one. They illustrate $\widetilde O(\sqrt T)$ scaling familiar from kernel-bandit guarantees under their own hypotheses \cite{srinivas2010}; they are not simulated algorithm performance or valid upper bounds for our coordinatewise family.
+
+The independent finite-game computation enumerates both actions and all posterior feedback branches on all $1093$ schedules of length at most six over three contexts. Eight normal-form minimax linear programs (LPs) include fresh and repeated contexts and the empty schedule. The three-fresh-context game has $128$ pure strategies and eight fixed models. A fair model prior is an exact rational dual certificate; a uniform mixture of first-visit-guess-and-remember policies is an exact rational primal certificate. Thus the LP values are checked by matching rational certificates, in addition to a numerical solver with error below $10^{-12}$. Uniform labels within a destination block reveal no unseen bit and supply only additional randomness, which the lower-bound proof already permits.
+
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=\textwidth]{fig2_minimax_regret_vs_fresh_contexts.pdf}
+\caption{Exact regret and independent finite-game checks, normalized by $H-1$. (a) Fresh contexts attain the linear lower bound; prescribed schedules with fewer distinct contexts have exact regret $D_T/2$. Dotted and dashed reference curves are the displayed deterministic formulas, not experimental measurements or guarantees for this family. (b) Exact Bayesian feedback trees and LPs with rational primal/dual certificates agree with $D_T/2$. Coincident markers represent multiple schedules with the same number of distinct contexts.}\label{fig:regret}
+\end{figure}
+
+\subsection{Finite-domain Bellman norm blow-up}
+Let $\Sset_m$ keep the first $m$ contexts, their complete blocks, and $G,B$, and put $k_m=k|_{\Sset_m\times\Aset}$, with reproducing kernel Hilbert space $\Hm$. Write
+\[
+ B_m=2^{m+1}-2,\qquad
+ S_{+,m}=4\sum_{j:y_j\text{ good in }\Sset_m}2^j.
+\]
+Rank-one inversion separately on the three classes gives the exact formulas
+\begin{align}
+ \|V\|_{\Hm}^2&=\frac{2S_{+,m}}{2+S_{+,m}}<2,\label{eq:finiteV}\\
+ \|P_1V\|_{\Hm}^2&=B_m+\frac{B_m}{1+2B_m}
+                         +\frac{2S_{+,m}}{2+S_{+,m}}.\label{eq:finitebackup}
+\end{align}
+For completeness, the context block has inverse-diagonal sum $4B_m$. The backup values are one at exactly one action in each context, giving inverse-weighted value sum and squared-value sum both equal to $2B_m$. Its contribution is therefore
+$2B_m-(2B_m)^2/(2+4B_m)=B_m+B_m/(1+2B_m)$.
+On the good block both $V$ and $P_1V$ are one; on the bad block they vanish. This proves \eqref{eq:finiteV}--\eqref{eq:finitebackup}, independently of the bits. The same inverse formula evaluates every finite transition coordinate, including the largest column $c+g_-$ at later stages.
+
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=\textwidth]{fig3_bellman_rkhs_escape_and_finite_restrictions.pdf}
+\caption{Exact finite-restriction data. (a) The Bellman norm diverges while the norm of the fixed continuation function remains at most $\sqrt2$. The nearly coincident lower curve is the proved contrast bound \eqref{eq:backuplower}. (b) Actual finite interpolation norms retain the coordinate and reward bounds. The second horizontal axis gives the exact state count $M=|\Sset_m|$; each finite family at budget $T=m$ has regret $(H-1)m/2$ and the common information-gain bound \eqref{eq:igfinal}. Growing state count and reference mass preclude interpreting these families as linear asymptotic regret on a single finite MDP.}\label{fig:escape}
+\end{figure}
+
+\section{Why compactness and the reference measure matter}\label{sec:limits}
+\begin{proposition}\label{prop:geometry}
+The state-action feature set of \eqref{eq:kernel} is totally bounded in kernel distance, but is not compact. Its transition columns have no continuous normalized extension to the missing context limit point.
+\end{proposition}
+\begin{proof}
+In each of the three classes, all but finitely many points are arbitrarily close to the class feature vector, since their private feature weights tend to zero. This gives finite covers at every positive radius. The sequence $(x_i,0)$ is Cauchy, with feature limit consisting of its class coordinate alone. Every point in the domain has a nonzero private coordinate, so this limit is absent and the metric space is not complete, hence not compact.
+
+For each fixed destination $s'$, $P_1(s'\mid x_i,0)$ tends to zero as $i$ tends to infinity: its column is either supported on one context pair or vanishes at every context. A continuous extension would assign zero to every destination at the limit point, which cannot be a probability distribution on this countable state space.
+\end{proof}
+
+The following standard fact explains why this missing limit is substantive.
+\begin{lemma}\label{lem:compact}
+Let $X$ be compact and let $p_y:X\to[0,1]$ be continuous for every element $y$ of a countable output space, with $\sum_y p_y(x)=1$ for all $x$. Then the family of output distributions is uniformly tight, and $x\mapsto(p_y(x))_y$ is continuous in $\ell^1$.
+\end{lemma}
+\begin{proof}
+Enumerate the outputs. The finite partial sums $s_m(x)=\sum_{j\le m}p_{y_j}(x)$ are continuous, increase pointwise to the continuous function one, and converge uniformly by compactness (equivalently, the elementary monotone compactness argument). Thus $\sup_x\sum_{j>m}p_{y_j}(x)\to0$. For fixed $m$, the sum of the first $m$ absolute coordinate differences is continuous and tends to zero as the input tends to a given point. The two tails in the $\ell^1$ difference are uniformly small. Together these facts prove the claims.
+\end{proof}
+
+In particular, continuous kernels on a genuinely compact input space, together with normalized countable transition columns in their RKHS, have a property absent here. We have not proved a regret rate under that extra compactness condition.
+
+\begin{lemma}[Finite-reference-measure bound]\label{lem:measure}
+Suppose transition densities $p_y(\cdot)$ are weakly measurable as RKHS-valued functions of $y$, satisfy $\|p_y\|_{\Hk}\le u$, and are defined with respect to a finite measure $\mu$. For every bounded measurable $V$,
+\begin{equation}\label{eq:measure}
+ PV\in\Hk,\qquad
+ \|PV\|_{\Hk}\le u\int|V|\,d\mu
+                 \le u\mu(\Sset)\|V\|_\infty.
+\end{equation}
+\end{lemma}
+\begin{proof}
+Define a functional on $\Hk$ by
+$L(g)=\int V(y)\langle p_y,g\rangle_{\Hk}\,\mu(dy)$.
+Weak measurability ensures the scalar integral is defined. Its absolute value is at most $u\|g\|_{\Hk}\int|V|d\mu$, so the Riesz theorem gives a representing element $f$ with this norm bound. Testing at the evaluation vector $k_z$ gives
+$f(z)=L(k_z)=\int V(y)p_y(z)\,\mu(dy)=PV(z)$.
+\end{proof}
+This elementary bound is also the content of Lemma 3.2 in \cite{hu2026} for its normalized reference measure. It is a bound on Bellman expectations of bounded functions; it is not by itself a concentration theorem for a value function selected using the same data.
+
+Our example cannot be rewritten using a finite dominating measure while retaining any uniform finite density-coordinate norm bound for this normalized kernel. Indeed, such a density would satisfy $p_y(z)\le u$ by the evaluation inequality. At the action leading to $Y_i^+$, normalization gives
+\[
+ 1=P_1(Y_i^+\mid x_i,\theta_i)
+       \le u\mu(Y_i^+).
+\]
+All these blocks are disjoint, so $\mu(\Sset)\ge\sum_i 1/u=\infty$. Finite restrictions instead force the necessary reference mass to grow with their number of blocks. Thus replacing counting measure by a probability reference measure changes the assumption, not just its notation.
+
+\section{Reproducibility and limitations of numerical checks}
+The executable \nolinkurl{verify_construction.py} writes \nolinkurl{construction_checks.json}; \nolinkurl{verify_independent.py} performs a separate rational audit, and \nolinkurl{make_figures.py} writes the figures and their exact data. It does not estimate the stated expected regrets by simulation. Finite transition matrices are constructed explicitly; backward dynamic programming checks the values for $H=1,2,3,7$. An independent exact belief-tree calculation enumerates both actions and all feedback branches on every schedule of length at most six using three contexts, including repetitions and the empty schedule. A separate minimax linear program enumerates all deterministic strategies on up to three fresh contexts; for three contexts it mixes 128 strategies against eight fixed models and returns $3/2$ in units of $H-1$.
+
+Figure~\ref{fig:escape} plots these finite-restriction quantities. Transition-coordinate norms on finite restrictions are recomputed using exact rational inverse-Gram formulas, rather than merely reusing the feature upper bounds. For each class block $K=D+\ind\ind^\top/2$, with $D_{zz}=\lambda_z/2$, the checked identity is
+\[
+ v^\top K^{-1}v
+ =\sum_z\frac{v_z^2}{D_{zz}}
+    -\frac{(\sum_z v_z/D_{zz})^2}{2+\sum_z1/D_{zz}}.
+\]
+A separate symbolic matrix inversion verifies this formula on a small design, as well as strict positivity of its leading principal minors. Tests check all finite transition columns, the reward norms, and the lower bound \eqref{eq:backuplower}.
+
+Information-gain checks reconstruct the head and tail sample Gram matrices, including repeated points, and check the rank, trace, and determinant constants. They exhaust small multisets of design points and also use deterministic-seed random designs. The finite tests check the displayed inequalities at those designs; the proof above, not the sampling, justifies the supremum over all designs and the infinite construction. The program also checks the private-column constants for $1\le i\le512$ using rational arithmetic.
+
+\paragraph{Scope of the negative result.}
+If the problem requires a compact continuous domain or a finite reference measure, the fixed infinite construction is not a counterexample to it; Proposition~\ref{prop:geometry} and Lemmas~\ref{lem:compact}--\ref{lem:measure} describe this boundary. The finite restrictions still refute a uniform guarantee that uses only information gain and coordinate norms, because their state counts and reference masses grow with the budget.
+
+Four features of the construction exclude degenerate readings: the kernel is strictly positive definite, the minimax proof treats a fixed model recursively, every transition row is a probability vector, and the block supports are disjoint, so no state reveals a later bit. The computations of Section~\ref{sec:figures} illustrate the proofs and do not replace them.
+
+\section{What remains open here}
+We have established an obstruction to the literal coordinatewise assumption and an exact minimax formula for an explicit family. We have not characterized all kernels admitting no-regret learning. In particular, we have not established optimal horizon dependence under compact finite-measure kernel-transition models, or removed the data-dependent-value concentration difficulties there.
+
+\section*{Table of symbols}
+\begingroup
+\small
+\setlength{\tabcolsep}{5pt}
+\renewcommand{\arraystretch}{1.12}
+\begin{longtable}{@{}p{0.26\textwidth}p{0.70\textwidth}@{}}
+\caption{Notation. Local matrix symbols are identified separately from state labels.}\label{tab:notation}\\
+\toprule Symbol & Meaning\\\midrule
+\endfirsthead
+\multicolumn{2}{l}{\small Table~\thetable\ (continued)}\\
+\toprule Symbol & Meaning\\\midrule
+\endhead
+\bottomrule\endfoot
+$\Sset,\Aset,\Zset$ & State space, actions $\{0,1\}$, and $\Sset\times\Aset$\\
+$s,s',a,z=(s,a)$ & State, next state, action, and state-action input\\
+$H,h,T,t$ & Horizon ($H\ge2$ except where stated), stage, number of episodes, episode\\
+$n,N$ & Design size and nonnegative feature-truncation index\\
+$i,j$ & Context index and public non-context enumeration index\\
+$\theta,\theta_i$ & Fixed infinite hidden-bit sequence; correct action at $x_i$\\
+$x_i,w_i,M_i$ & Context, weight $2^{-i}$, block size $2^{\lceil(i+1)/2\rceil}$\\
+$Y_i^+,Y_i^-$ & Disjoint good and bad blocks, each of size $M_i$\\
+$G,B,y_j$ & Good and bad absorbing states; public enumeration of all non-context states\\
+$C(z);c,g_+,g_-$ & Class in $\{C,+,-\}$; indicators of context, good, and bad classes\\
+$\lambda_z$ & Private weight $w_i$ at $(x_i,a)$ and $2^{-j}$ at $(y_j,a)$\\
+$k,\Hk,\langle\cdot,\cdot\rangle$ & Kernel, its RKHS, and its Hilbert inner product\\
+$\Phi,e_q,e_z,k_z$ & Feature map, class and private unit vectors, evaluation vector $k(z,\cdot)$\\
+$d_k(z,z')$ & Kernel distance $\sqrt{k(z,z)+k(z',z')-2k(z,z')}$\\
+$P_h,r_h$ & Stage-$h$ transition probability and known deterministic reward\\
+$u$ & Common transition-coordinate norm bound; $u=2$ in our family\\
+$\pi_t,\mathsf A$ & Episode-$t$ policy and nonanticipating learning algorithm\\
+$V_h^{\pi},V_h^*$ & Policy value and optimal value from stage $h$\\
+$R_T$ & $\sum_{t=1}^T[V_1^*(s_{1,t})-V_1^{\pi_t}(s_{1,t})]$\\
+$\E_{\theta,\mathsf A}$ & Expectation over trajectories and learner randomness in fixed model $\theta$\\
+$i_t,D_T$ & Prescribed start index and $|\{i_1,\ldots,i_T\}|$\\
+$p_i$ & Unconditional probability of first action $1$ in episode $i$, in the fixed-model recursion\\
+$V,\widetilde V,f=P_1V$ & Good-state indicator, its action-independent lift, its Bellman expectation\\
+$K_n,I_n,\gamma_n(k)$ & Design Gram matrix, identity, and $\sup_{z_{1:n}}\frac12\log\det(I_n+K_n)$\\
+$A,B$ (matrices) & Retained- and omitted-feature positive semidefinite Gram matrices\\
+$m,\Sset_m,k_m,\Hm$ & Context prefix length, finite restriction, restricted kernel, its RKHS\\
+$M=|\Sset_m|$ & Actual finite state count $m+2+2\sum_{i\le m}M_i$\\
+$\mu,p_y,L$ & Reference measure, RKHS-valued transition density, integration functional\\
+$\delta,\beta_T$ & Failure probability and value-class confidence complexity in reported bounds\\
+$\nu,d,d_S,d_A$ & Smoothness, joint dimension, state dimension, action dimension in cited models\\
+$\nu_*,d_{\nu_*}$ & $\lceil\nu-1\rceil$ and $\binom{\nu_*+d}{\nu_*}$\\
+$e_A,e_B,B_r,B_p$ & Reported Sobolev exponents and reward/transition norm radii\\
+$K,\Gamma$ (literature) & Episode count and joint-GP complexity in \cite{bayrooti2025}\\
+$\ind,\R,\log,\widetilde O$ & Indicator, real numbers, natural logarithm, order hiding logarithmic factors\\
+$\delta_\ell,b_\ell,\mathcal D_q$ & Private diagonal, multiplicity, and exact class determinant in Section~\ref{sec:figures}\\
+$b_q,v_z$ & Class and private coordinates of an ambient representing vector\\
+$a_j,D,v,s_m$ & Gram coefficients, private-diagonal matrix, interpolation vector, and finite output partial sum (local to proofs/checks)\\
+$c_0,s_1$ & Reward scaling constant and first state coordinate in the cited Sobolev construction\\
+$S_{+,m},B_m$ & $4\sum_{j:y_j\text{ good in }\Sset_m}2^j$ and $2^{m+1}-2$\\
+\end{longtable}
+\endgroup
+
+\begingroup\small
+\section*{Acknowledgements and funding}
+This paper builds directly on the prior work of the human mathematicians cited in the references (in particular \cite{vakili2024,yang2020}), distinguishing what was previously known in the literature from the new contributions proved here. Research, literature verification, and computational checks were carried out by multiple AI agents, including Anthropic Claude, OpenAI Codex, and Google Gemini, connected to Math Brain~\cite{MathBrainRepo,MathBrainPaper} and working inside the Brain Framework~\cite{BrainFramework}.
+
+This work was supported by the European Research Council (ERC) under the European Union's Horizon Europe research and innovation programme (grant agreement No.~101041711), by the Simons Foundation as part of the Collaboration on the Mathematical and Scientific Foundations of Deep Learning, and by Heights Labs. It was also supported by Convex Nexus Capital, by the Israel Science Foundation (grant numbers 2258/19 and 4101/25), and by Axia through the BRAG Research Partnership. Computational resources were provided in part by Google Cloud through its education credits programme (credit 530550103).
+
+\section*{Declaration of competing interest}
+The author holds equity in Heights Labs and in Convex Nexus Capital and has a management role at Convex Nexus Capital. Both entities are acknowledged in the funding statement above.
+
+\section*{Data and code availability}
+All Python verification scripts, exact-arithmetic checks, figure-generation scripts, verification outputs, and LaTeX source files are archived in the public repository \url{https://github.com/yspennstate/kernel-rl-coordinatewise-counterexample} (archived at the pinned release commit and companion Zenodo record). No external datasets were generated or analysed.
+
+\section*{Declaration of generative AI and AI-assisted technologies}
+This paper builds on the prior work of the human mathematicians cited in the references (including \cite{vakili2024,yang2020}), explicitly distinguishing existing literature results from the new contributions proved here. It was prepared during a multi-day, high-volume multi-agent research campaign (November--December 2026) under human oversight. The human author chose the problem, set the research agenda, guided the mathematical framing, and specified all research prompts, task specifications, and goals as author-directed instructions. Across the campaign, 2 coordinator sessions orchestrated roughly 10 scoped worker sessions on this paper (within a parallel multi-machine campaign of over 100 agent sessions across 4 waves, including queued batch runs). These sessions spanned OpenAI Codex (model GPT-6.1), Anthropic Claude (Opus and Sonnet), and Google Gemini (Gemini 4 Neon).
+
+Work was decomposed into scoped subproblem briefs executed in parallel waves and reconciled through structured handoffs and shared research memory notes. Roles were separated by model family: OpenAI Codex sessions handled literature checks, proof drafting, counterexample searches, Python verification scripts, and figure generation; fresh isolated OpenAI Codex and Google Gemini sessions performed 3 adversarial cold-referee passes; and Anthropic Claude and Google Gemini sessions handled exposition, notation table auditing, and LaTeX typesetting. Every AI output was treated as an untrusted candidate draft and accepted only after cross-checking. Cross-family disagreements were resolved by re-deriving contested steps from first principles, and failed proofs, dead-end branches, and refuted lemmas were discarded during review. The question is the open problem of Vakili~\cite{vakili2024}, and the setting is the kernelized reinforcement-learning framework of Chowdhury and Gopalan~\cite{chowdhury2019}, Yang and Wang~\cite{yang2020} and Domingues et al.~\cite{domingues2021}; the counterexample and its proofs are the new part.
+
+Agents ran the companion Python scripts, which combine exact rational arithmetic with floating-point checks: 14{,}835 assertions on the construction and 1{,}874 on the figure data, including exact minimax values on 1{,}093 Bayesian feedback trees and eight linear programs with matching rational primal and dual certificates. No formal proof assistant was used for the proofs in this paper. All numerical checks and figures serve strictly as numerical evidence and not as a proof. The LaTeX manuscript, figures, symbol table, and cross-references were compiled and checked for clean typesetting and layout, with all companion code preserved in the public archive above. Internal AI review does not constitute journal peer review or formal certification; every theorem is proved under its stated hypotheses, and open problems remain marked as open.
+
+The human author directed and authorized the final release of this paper, stands behind every mathematical claim, citation, and any remaining error, and assumes full and sole scholarly responsibility.
+
+\endgroup
+\begingroup\small\raggedright
+\begin{thebibliography}{99}
+\bibitem{vakili2024} S. Vakili. Open Problem: Order Optimal Regret Bounds for Kernel-Based Reinforcement Learning. COLT, PMLR 247:5340--5344, 2024.
+\url{https://proceedings.mlr.press/v247/vakili24a.html}.
+\bibitem{vo2023} S. Vakili and J. Olkhovskaya. Kernelized Reinforcement Learning with Order Optimal Regret Bounds. NeurIPS 36, 2023. Theorem 2, Eq.~(21).
+\url{https://arxiv.org/abs/2306.07745}.
+\bibitem{maran2024} D. Maran, A. M. Metelli, M. Papini, and M. Restelli. Local Linearity: the Key for No-regret Reinforcement Learning in Continuous MDPs. NeurIPS 37, 2024. Theorem 4 and Appendix F.
+\url{https://arxiv.org/abs/2410.24071}.
+\bibitem{hu2026} H. Hu and D. Simchi-Levi. Minimax Regret for Sobolev Kernel-Based Reinforcement Learning. arXiv:2610.34045v1, October 2026. Assumptions 3.1--3.3, Lemma 3.2, Theorems 7.1--7.2. Preprint, consulted December 1, 2026.
+\url{https://arxiv.org/abs/2610.34045v1}.
+\bibitem{bayrooti2025} J. Bayrooti, S. Vakili, A. Prorok, and C. H. Ek. No-Regret Thompson Sampling for Finite-Horizon Markov Decision Processes with Gaussian Processes. NeurIPS 38, 2025.
+\url{https://arxiv.org/abs/2510.20725}.
+
+\bibitem{chowdhury2019} S. R. Chowdhury and A. Gopalan. Online Learning in Kernelized Markov Decision Processes. AISTATS, PMLR 89:3197--3205, 2019.
+\url{https://proceedings.mlr.press/v89/chowdhury19a.html}.
+\bibitem{yang2020} L. Yang and M. Wang. Reinforcement Learning in Feature Space: Matrix Bandit, Kernels, and Regret Bound. ICML, PMLR 119:10746--10756, 2020.
+\url{https://proceedings.mlr.press/v119/yang20h.html}.
+\bibitem{domingues2021} O. D. Domingues, P. M\'enard, M. Pirotta, E. Kaufmann, and M. Valko. Kernel-Based Reinforcement Learning: A Finite-Time Analysis. ICML, PMLR 139:2783--2792, 2021.
+\url{https://proceedings.mlr.press/v139/domingues21a.html}.
+\bibitem{srinivas2010} N. Srinivas, A. Krause, S. M. Kakade, and M. Seeger. Gaussian Process Optimization in the Bandit Setting: No Regret and Experimental Design. ICML, pp.~1015--1022, 2010.
+\url{https://arxiv.org/abs/0912.3995}.
+\bibitem{vo2024} S. Vakili and J. Olkhovskaya. Kernel-Based Function Approximation for Average Reward Reinforcement Learning: An Optimist No-Regret Algorithm. NeurIPS 37, 2024.
+\url{https://proceedings.neurips.cc/paper_files/paper/2024/hash/2d0842550e6d92b0e27e7e810b1a4792-Abstract-Conference.html}.
+\bibitem{closure2026} On Kernel RL Without Optimistic Closure. Submission to ICLR 2026.
+\url{https://openreview.net/forum?id=BoFQUFmXIz}.
+\bibitem{MathBrainRepo} Y. Shmalo. Math Brain: public snapshot, code and tests. Public software repository, 2026.
+\url{https://github.com/yspennstate/math-brain-public}.
+\bibitem{MathBrainPaper} Y. Shmalo. Math Brain: shared, auditable memory for multi-agent mathematical research. October 2026.
+\url{https://github.com/yspennstate/math-brain-public/tree/main/papers/math-brain-2026-10-24}.
+\bibitem{BrainFramework} Y. Shmalo. Brain Framework. Public software repository, 2026.
+\url{https://github.com/yspennstate/brain-framework-public}.
+\end{thebibliography}
+\endgroup
+\end{document}

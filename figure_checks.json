@@ -1,0 +1,122 @@
+{
+  "status": "PASS",
+  "checks": {
+    "class_partition_optimizations": 96,
+    "global_exact_maximum_below_bound": 32,
+    "global_optimizer_vs_unsorted_exhaustion": 4,
+    "exact_spectrum_characteristic_polynomials": 1,
+    "spectrum_trace": 1,
+    "spectrum_regularized_determinant": 1,
+    "exact_feedback_tree": 1093,
+    "minimax_LP_numerical_value": 8,
+    "minimax_LP_exact_dual": 339,
+    "minimax_LP_exact_primal": 27,
+    "finite_backup_orthogonal_lower": 19,
+    "finite_coordinate_bound": 19,
+    "finite_reward_bound": 19,
+    "finite_norm_direct_Gram_backup": 3,
+    "finite_norm_direct_Gram_V": 3,
+    "finite_norm_direct_Gram_column": 3,
+    "exact_infinite_private_coordinate_norm": 200,
+    "vector_pdf_single_page": 3,
+    "vector_pdf_no_images": 3
+  },
+  "total_assertions": 1874,
+  "information_gain_max_n": 32,
+  "exact_feedback_trees": 1093,
+  "minimax_games": [
+    {
+      "schedule": [],
+      "D": 0,
+      "strategies": 1,
+      "models": 1,
+      "exact_value": "0",
+      "solver_value": 0.0
+    },
+    {
+      "schedule": [
+        0
+      ],
+      "D": 1,
+      "strategies": 2,
+      "models": 2,
+      "exact_value": "1/2",
+      "solver_value": 0.5
+    },
+    {
+      "schedule": [
+        0,
+        1
+      ],
+      "D": 2,
+      "strategies": 8,
+      "models": 4,
+      "exact_value": "1",
+      "solver_value": 1.0
+    },
+    {
+      "schedule": [
+        0,
+        1,
+        2
+      ],
+      "D": 3,
+      "strategies": 128,
+      "models": 8,
+      "exact_value": "3/2",
+      "solver_value": 1.5
+    },
+    {
+      "schedule": [
+        0,
+        0
+      ],
+      "D": 1,
+      "strategies": 8,
+      "models": 2,
+      "exact_value": "1/2",
+      "solver_value": 0.5
+    },
+    {
+      "schedule": [
+        0,
+        1,
+        0
+      ],
+      "D": 2,
+      "strategies": 128,
+      "models": 4,
+      "exact_value": "1",
+      "solver_value": 1.0
+    },
+    {
+      "schedule": [
+        0,
+        0,
+        1
+      ],
+      "D": 2,
+      "strategies": 32,
+      "models": 4,
+      "exact_value": "1",
+      "solver_value": 1.0
+    },
+    {
+      "schedule": [
+        0,
+        0,
+        0
+      ],
+      "D": 1,
+      "strategies": 32,
+      "models": 2,
+      "exact_value": "1/2",
+      "solver_value": 0.5
+    }
+  ],
+  "scope": "Exact finite data and rational certificates supplement the analytical proofs; reference curves are not algorithm measurements.",
+  "versions": {
+    "numpy": "2.0.2",
+    "matplotlib": "3.9.4"
+  }
+}
